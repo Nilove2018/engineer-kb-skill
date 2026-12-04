@@ -1,0 +1,14 @@
+{
+  "name": "engineer-kb-skill",
+  "description": "All-rounder engineer knowledge base skill for Claude Code",
+  "owner": {
+    "name": "Nilove Mandal"
+  },
+  "plugins": [
+    {
+      "name": "engineer-kb",
+      "source": "./",
+      "description": "Page-cited answers from 29 open engineering textbooks, cross-checked against the web, plus a physics-first project planning method."
+    }
+  ]
+}

@@ -38,26 +38,45 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 LIB_NAME = "all-rounder engineer"
 
 
+# Installed as a Claude Code plugin, the skill folder is a cache that updates replace. Then the books,
+# the index and everything kb.py writes live in a state folder instead (KB_HOME, default
+# ~/.claude/engineer-kb); the curated data shipped with the skill is only read.
+_PLUGIN = "/.claude/plugins/" in SKILL_DIR.as_posix() + "/"
+STATE = (Path(os.environ["KB_HOME"]).expanduser() if os.environ.get("KB_HOME")
+         else Path.home() / ".claude" / "engineer-kb" if _PLUGIN else None)
+
+
 def _find_library() -> Path:
     env = os.environ.get("KB_LIBRARY")
     if env:
         return Path(env).expanduser()
-    if (SKILL_DIR / "library").is_dir():          # standalone install: books fetched into <skill>/library
-        return SKILL_DIR / "library"
+    for base in ([STATE] if STATE else []) + [SKILL_DIR]:
+        if (base / "library").is_dir():           # books fetched by fetch_books.py
+            return base / "library"
     for anc in SKILL_DIR.parents:                 # project install: an "all-rounder engineer" folder above
         if (anc / LIB_NAME).is_dir():
             return anc / LIB_NAME
-    return SKILL_DIR / "library"
+    return (STATE or SKILL_DIR) / "library"
 
 
 LIB = _find_library()
-DATA = Path(os.environ.get("KB_DATA", str(SKILL_DIR / "data"))).expanduser()
-DB_PATH = DATA / "kb.sqlite"
+DATA = Path(os.environ.get("KB_DATA", str(SKILL_DIR / "data"))).expanduser()   # curated, shipped
+WDATA = STATE or DATA                                                         # where kb.py writes
+DB_PATH = WDATA / "kb.sqlite"
 SOURCES_PATH = DATA / "sources.json"
-NOTES_DIR = DATA / "notes"
-TOC_DIR = DATA / "toc"
-RENDER_DIR = DATA / "renders"
-ERRATA_PATH = DATA / "errata.tsv"
+USER_SOURCES = WDATA / "sources.json"         # same file as SOURCES_PATH unless STATE is set
+NOTES_DIR = WDATA / "notes"                   # new notes go here
+NOTE_DIRS = [NOTES_DIR] + ([DATA / "notes"] if STATE else [])
+TOC_DIRS = [WDATA / "toc"] + ([DATA / "toc"] if STATE else [])
+RENDER_DIR = WDATA / "renders"
+ERRATA_PATH = WDATA / "errata.tsv"
+
+
+def toc_file(ref: str) -> Path:
+    for d in TOC_DIRS:
+        if (d / f"{ref}.tsv").exists():
+            return d / f"{ref}.tsv"
+    return TOC_DIRS[0] / f"{ref}.tsv"
 ROW = 100000          # FTS rowid = doc_num * ROW + page
 SCHEMA = "1"
 
@@ -140,23 +159,32 @@ def parse_pages(spec: str):
 
 
 # ---------------------------------------------------------------- registry
+def _read_json(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text())
+    except json.JSONDecodeError as e:
+        die(f"{path} is not valid JSON: {e}")
+
+
 def load_registry() -> dict:
-    if SOURCES_PATH.exists():
-        try:
-            reg = json.loads(SOURCES_PATH.read_text())
-        except json.JSONDecodeError as e:
-            die(f"{SOURCES_PATH} is not valid JSON: {e}")
-    else:
-        reg = {}
+    reg = _read_json(SOURCES_PATH)
     reg.setdefault("sources", {})
+    if USER_SOURCES != SOURCES_PATH:          # plugin: your own additions sit beside the shipped list
+        for k, v in _read_json(USER_SOURCES).get("sources", {}).items():
+            reg["sources"].setdefault(k, v)
     return reg
 
 
 def save_registry(reg: dict):
-    DATA.mkdir(parents=True, exist_ok=True)
-    tmp = SOURCES_PATH.with_suffix(".json.tmp")
+    if USER_SOURCES != SOURCES_PATH:          # never write into the plugin cache: keep only additions
+        shipped = _read_json(SOURCES_PATH).get("sources", {})
+        reg = {"sources": {k: v for k, v in reg["sources"].items() if k not in shipped}}
+    USER_SOURCES.parent.mkdir(parents=True, exist_ok=True)
+    tmp = USER_SOURCES.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(reg, indent=1, ensure_ascii=False) + "\n")
-    tmp.replace(SOURCES_PATH)
+    tmp.replace(USER_SOURCES)
 
 
 def short_src(meta: dict) -> str:
@@ -168,7 +196,7 @@ def short_src(meta: dict) -> str:
 # ---------------------------------------------------------------- database
 def seed_db():
     """Fresh checkout (e.g. a git worktree): copy an index already built in an enclosing checkout."""
-    if DB_PATH.exists() or "KB_DATA" in os.environ:
+    if DB_PATH.exists() or "KB_DATA" in os.environ or STATE:
         return
     for anc in SKILL_DIR.parents:
         cand = anc / ".claude" / "skills" / SKILL_DIR.name / "data" / "kb.sqlite"
@@ -215,7 +243,7 @@ def db_healthy(path: Path) -> bool:
 
 
 def db() -> sqlite3.Connection:
-    DATA.mkdir(parents=True, exist_ok=True)
+    WDATA.mkdir(parents=True, exist_ok=True)
     seed_db()
     return connect(DB_PATH)
 
@@ -283,6 +311,13 @@ def pdf_outline(path: Path):
         title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(3)))).strip()
         if title:
             entries.append((depth, title, int(m.group(2)) if m.group(2) else None))
+    # a bookmark without a page (e.g. a chapter whose link is broken) starts where its next entry does
+    nxt = None
+    for k in range(len(entries) - 1, -1, -1):
+        d, t, p = entries[k]
+        if p is None and nxt is not None:
+            entries[k] = (d, t, nxt)
+        nxt = entries[k][2] if entries[k][2] is not None else nxt
     return entries
 
 
@@ -480,7 +515,7 @@ def extract(plan: dict) -> dict:
         res["npages"] = n
         res["outline"] = pdf_outline(path) if plan["kind"] != "transcript" else []
         res["labels"], res["offset"] = detect_labels(texts)
-        tsv = TOC_DIR / f"{plan['ref']}.tsv"
+        tsv = toc_file(plan["ref"])
         res["toc_missing"] = []
         if tsv.exists():
             res["outline"], res["toc_missing"] = resolve_toc_file(tsv, texts, res["labels"], res["offset"])
@@ -548,7 +583,7 @@ def discover(reg: dict):
     courses = {}
     for sr in LIB.rglob("static_resources"):
         cd = sr.parent
-        if (cd / "resources").is_dir() and (cd / "data.json").is_file() and DATA not in cd.parents:
+        if (cd / "resources").is_dir() and (cd / "data.json").is_file() and DATA not in cd.parents and WDATA not in cd.parents:
             rel = cd.relative_to(LIB).as_posix()
             sid = by_path.get(rel)
             if not sid:
@@ -562,7 +597,7 @@ def discover(reg: dict):
         for n, title, kind, p in ocw_docs(cd):
             plans.append({"ref": f"{sid}.{n}", "source": sid, "path": str(p), "title": title, "kind": kind})
     for pdf in sorted(LIB.rglob("*.pdf")):
-        if DATA in pdf.parents or any(part.startswith(".") for part in pdf.relative_to(LIB).parts):
+        if DATA in pdf.parents or WDATA in pdf.parents or any(part.startswith(".") for part in pdf.relative_to(LIB).parts):
             continue
         if any(cd in pdf.resolve().parents for cd in courses):
             continue
@@ -592,7 +627,9 @@ def note_title(text: str, stem: str) -> str:
 
 def sync_notes(con):
     NOTES_DIR.mkdir(parents=True, exist_ok=True)
-    files = {f"note:{p.stem}": p for p in NOTES_DIR.glob("*.md") if p.name.lower() != "readme.md"}
+    files = {}
+    for d in reversed(NOTE_DIRS):             # your notes override shipped ones of the same name
+        files.update({f"note:{p.stem}": p for p in d.glob("*.md") if p.name.lower() != "readme.md"})
     have = {r: (n, m) for r, n, m in con.execute("SELECT ref, num, mtime FROM docs WHERE source='notes'")}
     dirty = False
     for ref in set(have) - set(files):
@@ -628,13 +665,13 @@ def cmd_build(a):
     never damages the index that searches are using."""
     reg = load_registry()
     plans, reg_changed = discover(reg)
-    DATA.mkdir(parents=True, exist_ok=True)
+    WDATA.mkdir(parents=True, exist_ok=True)
     seed_db()
-    work = DATA / "kb.sqlite.building"
-    for f in (work, DATA / "kb.sqlite.building-journal"):
+    work = WDATA / "kb.sqlite.building"
+    for f in (work, WDATA / "kb.sqlite.building-journal"):
         if f.exists():
             f.unlink()
-    if DB_PATH.exists() and not a.force:
+    if DB_PATH.exists() and (not a.force or a.only):   # --force --only rebuilds just those
         if db_healthy(DB_PATH):
             shutil.copy2(DB_PATH, work)
         else:
@@ -654,7 +691,7 @@ def cmd_build(a):
             continue
         st = Path(p["path"]).stat()
         h = have.get(p["ref"])
-        tsv = TOC_DIR / f"{p['ref']}.tsv"
+        tsv = toc_file(p["ref"])
         toc_newer = h is not None and tsv.exists() and tsv.stat().st_mtime > (h[3] or 0)
         if a.force or h is None or h[1] != st.st_size or abs((h[2] or 0) - st.st_mtime) > 1e-6 or toc_newer:
             p["size"], p["mtime"] = st.st_size, st.st_mtime
@@ -700,7 +737,7 @@ def cmd_build(a):
     con.execute("INSERT INTO pages(pages) VALUES('optimize')")
     con.commit()
     con.close()
-    for f in (DATA / "kb.sqlite-wal", DATA / "kb.sqlite-shm", DATA / "kb.sqlite-journal"):
+    for f in (WDATA / "kb.sqlite-wal", WDATA / "kb.sqlite-shm", WDATA / "kb.sqlite-journal"):
         if f.exists():
             f.unlink()
     os.replace(work, DB_PATH)
@@ -893,7 +930,7 @@ def cmd_toc(a):
     d = doc_by_ref(con, a.ref)
     toc = con.execute("SELECT level, title, page FROM toc WHERE ref=? ORDER BY seq", (a.ref,)).fetchall()
     if not toc:
-        print(f"{a.ref}: no table of contents (search it instead, or add {TOC_DIR}/{a.ref}.tsv)")
+        print(f"{a.ref}: no table of contents (search it instead, or add {TOC_DIRS[0]}/{a.ref}.tsv)")
         return
     labels = dict(con.execute("SELECT page, label FROM labels WHERE ref=?", (a.ref,))) if a.printed else {}
     if a.grep:
@@ -1020,7 +1057,7 @@ def cmd_erratum(a):
             die('usage: kb.py erratum add REF PAGE "what is wrong -> correct value (source)"')
         con = db()
         doc_by_ref(con, a.ref)
-        DATA.mkdir(parents=True, exist_ok=True)
+        WDATA.mkdir(parents=True, exist_ok=True)
         new = not ERRATA_PATH.exists()
         with ERRATA_PATH.open("a") as f:
             if new:
@@ -1077,7 +1114,7 @@ def cmd_status(a):
                 changed.append(p["ref"])
     n_docs, n_pages = con.execute("SELECT COUNT(*), SUM(pages) FROM docs WHERE source!='notes'").fetchone()
     size = DB_PATH.stat().st_size / 1e6 if DB_PATH.exists() else 0
-    print(f"library: {LIB}\nindex: {DB_PATH} ({size:.0f} MB), {n_docs} docs, {n_pages or 0} pages")
+    print(f"library: {LIB}" + (f"\nstate (plugin install): {STATE}" if STATE else "") + f"\nindex: {DB_PATH} ({size:.0f} MB), {n_docs} docs, {n_pages or 0} pages")
     for ref, st in con.execute("SELECT ref, status FROM docs WHERE status!='ok' ORDER BY ref"):
         print(f"  problem: {ref}: {st}")
     if new:
@@ -1086,7 +1123,7 @@ def cmd_status(a):
         print(f"  changed since indexing: {', '.join(changed[:12])} -> kb.py build")
     unv = [s for s, m in reg["sources"].items() if not m.get("vetted")]
     if unv:
-        print(f"  unvetted sources: {', '.join(unv)} -> vet them and set metadata in {SOURCES_PATH}")
+        print(f"  unvetted sources: {', '.join(unv)} -> vet them and set metadata in {USER_SOURCES}")
     n_notes = con.execute("SELECT COUNT(*) FROM docs WHERE source='notes'").fetchone()[0]
     print(f"notes: {n_notes} in {NOTES_DIR} | errata: {sum(len(v) for v in load_errata().values())}")
 

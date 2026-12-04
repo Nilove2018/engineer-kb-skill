@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import urllib.request
 import zipfile
@@ -22,6 +23,9 @@ from pathlib import Path
 REPO = "Nilove2018/engineer-kb-skill"
 TAG = "books-v1"
 SKILL_DIR = Path(__file__).resolve().parent.parent
+_PLUGIN = "/.claude/plugins/" in SKILL_DIR.as_posix() + "/"
+STATE = (Path(os.environ["KB_HOME"]).expanduser() if os.environ.get("KB_HOME")
+         else Path.home() / ".claude" / "engineer-kb" if _PLUGIN else None)
 BASE = f"https://github.com/{REPO}/releases/download/{TAG}/"
 
 
@@ -46,7 +50,8 @@ def download(url: str, dest: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", help="comma-separated source ids")
-    ap.add_argument("--dest", default=str(SKILL_DIR / "library"), help="library folder (default <skill>/library)")
+    ap.add_argument("--dest", default=str((STATE or SKILL_DIR) / "library"),
+                    help="library folder (default: <skill>/library, or ~/.claude/engineer-kb/library for a plugin)")
     ap.add_argument("--list", action="store_true", help="only list what would be fetched")
     a = ap.parse_args()
 

@@ -671,6 +671,35 @@
       "vetted": true,
       "mirror": true
     },
+    "elements-robotics": {
+      "path": "Robotics (Kinematics, Autonomous Systems & Planning)/Elements of Robotics.pdf",
+      "title": "Elements of Robotics",
+      "short": "Elements of Robotics",
+      "authors": "Mordechai Ben-Ari, Francesco Mondada",
+      "edition": "1st ed. 2018",
+      "year": 2018,
+      "publisher": "Springer (open access)",
+      "license": "CC BY 4.0",
+      "trust": "A",
+      "group": "7-robotics",
+      "subjects": [
+        "robotics",
+        "mobile-robots",
+        "sensors",
+        "odometry",
+        "obstacle-avoidance",
+        "localization",
+        "mapping",
+        "control",
+        "braitenberg",
+        "neural-networks",
+        "image-processing"
+      ],
+      "home": "link.springer.com/book/10.1007/978-3-319-62533-1",
+      "note": "Hands-on mobile robotics with simple sensors: distance/proximity sensors and their errors, odometry, obstacle avoidance, PID-style control, localization and mapping, fuzzy logic, image processing, neural nets. Gentler companion to auto-robots.",
+      "vetted": true,
+      "mirror": true
+    },
     "modern-robotics": {
       "path": "Robotics (Kinematics, Autonomous Systems & Planning)/MODERN ROBOTICS MECHANICS, PLANNING, AND CONTROL.pdf",
       "title": "Modern Robotics: Mechanics, Planning, and Control",

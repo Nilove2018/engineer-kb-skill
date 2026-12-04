@@ -45,21 +45,21 @@ design-critical numbers from primary sources (NIST, datasheets, standards), and 
 Requirements: Python 3.9+ (standard library only) and [poppler](https://poppler.freedesktop.org/)
 (`brew install poppler` on macOS, `sudo apt install poppler-utils` on Debian or Ubuntu).
 
-```bash
-# for all your projects
-git clone https://github.com/Nilove2018/engineer-kb-skill ~/.claude/skills/engineer-kb
-# or for a single project
-git clone https://github.com/Nilove2018/engineer-kb-skill .claude/skills/engineer-kb
+In Claude Code (recommended, works in every project):
+
+```text
+/plugin marketplace add Nilove2018/engineer-kb-skill
+/plugin install engineer-kb@engineer-kb-skill
 ```
 
-Then fetch the books (about 1 GB) and build the index (about 15 s):
+Then fetch the books (about 1 GB, into `~/.claude/engineer-kb/library`) and build the index (about 15 s):
 
 ```bash
-cd ~/.claude/skills/engineer-kb
-python3 scripts/fetch_books.py     # mirrored open-licensed books; lists the 5 to download by hand
-python3 scripts/kb.py build
-python3 scripts/kb.py status
+S=$(dirname "$(find ~/.claude/plugins -path '*engineer-kb/scripts/kb.py' | head -1)")
+python3 "$S/fetch_books.py" && python3 "$S/kb.py" build
 ```
+
+Or copy `skills/engineer-kb/` into a project's `.claude/skills/` and run the same two scripts there.
 
 ## Use
 
@@ -83,12 +83,12 @@ python3 scripts/kb.py catalog --long
 
 ## The library
 
-28 free, digitally typeset books (not scans) plus the MIT 2.003SC course. Areas covered: university
+29 free, digitally typeset books (not scans) plus the MIT 2.003SC course. Areas covered: university
 physics, calculus and ODEs, statics, dynamics and vibration, DC/AC circuits, semiconductors, op-amps
 and signal conditioning, embedded systems, feedback control, robotics and motion planning, and
 chemistry. See **[BOOKS.md](BOOKS.md)** for authors, editions, licences and download links.
 
-23 of them are mirrored, unmodified, in the
+24 of them are mirrored, unmodified, in the
 [`books-v1` release](https://github.com/Nilove2018/engineer-kb-skill/releases/tag/books-v1) under their
 own Creative Commons or Design Science licences. The other 5 are free to read but not to re-share:
 *Feedback Systems*, *Modern Robotics*, *Planning Algorithms*, *Designing Analog Chips* and the
@@ -115,6 +115,7 @@ Pull requests that add open books on these topics are welcome.
 SKILL.md                     the skill Claude reads (workflow, verification rules, library map)
 references/verification.md   where to confirm facts, how to handle discrepancies, caveats per book
 references/engineering-method.md   planning method for research and design work
+skills/engineer-kb/          the skill (SKILL.md, scripts/, references/, data/)
 scripts/kb.py                index, search, read, render, errata, catalog (stdlib + poppler)
 scripts/fetch_books.py       downloads the mirrored books into library/
 data/sources.json            the catalogue: provenance, licence, trust grade, subjects

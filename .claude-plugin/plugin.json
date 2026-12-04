@@ -1,0 +1,13 @@
+{
+  "name": "engineer-kb",
+  "version": "1.1.0",
+  "description": "All-rounder engineer knowledge base: answers physics, electronics, sensors, control, mechanics and maths questions from 29 open textbooks, cited to the page and verified against the web; plans hardware projects physics-first.",
+  "author": {
+    "name": "Nilove Mandal",
+    "url": "https://github.com/Nilove2018"
+  },
+  "homepage": "https://github.com/Nilove2018/engineer-kb-skill",
+  "repository": "https://github.com/Nilove2018/engineer-kb-skill",
+  "license": "GPL-3.0-only",
+  "keywords": ["engineering", "physics", "electronics", "sensors", "control", "robotics", "textbooks", "knowledge-base"]
+}

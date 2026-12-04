@@ -5,7 +5,8 @@ description: All-rounder engineer knowledge base built on the user's own library
 
 # Engineer KB: answer from the user's library, verified
 
-The library (PDFs in `library/` inside this skill, or an `all-rounder engineer/` folder above it) is indexed page by page with its tables of
+The library (PDFs found by `kb.py status`: `library/` in this skill or in `~/.claude/engineer-kb/` for a
+plugin install, or an `all-rounder engineer/` folder above the skill) is indexed page by page with its tables of
 contents. Never open or skim whole PDFs: search, then read only the few pages that matter. A typical
 lookup costs one search (~400 tokens) and one focused read (~1-2k tokens).
 
@@ -78,8 +79,8 @@ work then goes through the kicad:* skills.
 ## Save what you verified
 
 When a verified fact, derivation or design rule is likely to come up again (project parameters,
-material constants, sensor behaviour), write `<skill-dir>/data/notes/<topic-slug>.md`
-from the template in `data/notes/README.md`. Notes are searched automatically, rank first, and are
+material constants, sensor behaviour), write `<topic-slug>.md` in the notes folder that
+`kb.py status` prints, from the template in `<skill-dir>/data/notes/README.md`. Notes are searched automatically, rank first, and are
 versioned with the repo. Keep them short: facts, conditions, sources, verification marks. Never paste
 book text; summarise it.
 
@@ -95,7 +96,7 @@ book text; summarise it.
 | Op-amps, signal conditioning, instrumentation amps, active filters, ADC/DAC, regulators, oscillators, 555 | opamps (primary), analog-chips (IC level), lec-semi |
 | Sensor signals: thermocouples, strain gauges, 4-20 mA, meters | lec-dc (Electrical Instrumentation Signals, DC Metering) |
 | Sensor models, calibration, noise, sampling, aliasing, quantization, embedded I/O, real-time | embedded |
-| Robot sensors, vision, localization, SLAM, Kalman | auto-robots, fbs §8.4 |
+| Robot sensors, vision, localization, SLAM, Kalman | auto-robots, elements-robotics (gentler, hands-on), fbs §8.4 |
 | Digital logic, digital comms, ADC/DAC basics | lec-dig |
 | Feedback control, PID, frequency response, robustness | fbs |
 | Dynamics, vibration, resonance, modal analysis | mit-dyn (course docs), diffeq §2.4-2.6 |
@@ -120,7 +121,7 @@ mechanical design and manufacturing, protocol details (I2C/SPI/UART/CAN).
   unvetted source (author, edition, publisher, reputation; a quick web search if unknown) and fill
   its entry in `data/sources.json`.
 - First use, no books: `python3 <skill-dir>/scripts/fetch_books.py` downloads the open-licensed
-  books (about 1 GB) and lists the few to download by hand (`BOOKS.md`). Then `kb.py build`.
+  books (about 1 GB) and lists the few to download by hand. Then `kb.py build`.
 - No index in a fresh checkout: inside a git worktree the first command copies it from the main
   checkout automatically; otherwise run `kb.py build` (about 15 s for the whole library). "index error": `kb.py build --force`.
 - A book without PDF bookmarks gets a hand-written `data/toc/<id>.tsv` (see the existing ones), then
