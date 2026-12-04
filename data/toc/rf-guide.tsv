@@ -1,0 +1,10 @@
+# TOC override for rf-guide (book has no PDF bookmarks). level<TAB>page<TAB>title
+# page: pNNN = pdf page | NNN = printed page | ? = find the title in the text
+# Printed page = pdf page in this book (footer "PAGE n // 166").
+1	p3	Introduction
+1	p4	Chapter 01 · Introduction to RF Principles and Components
+1	p30	Chapter 02 · The Electromagnetic Spectrum
+1	p45	Chapter 03 · Real-Life RF Signals
+1	p66	Chapter 04 · Radio Frequency Modulation
+1	p110	Chapter 05 · Radio Frequency Demodulation
+1	p147	Chapter 06 · Selected Topics

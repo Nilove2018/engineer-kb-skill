@@ -1,0 +1,93 @@
+# TOC override for analog-chips (no PDF bookmarks). Printed labels are chapter-page (e.g. 8-9);
+# converted to pdf pages from the 'Chapter N:' running header (chapter start + page - 1).
+# start: 5
+1	?	Analog World
+1	p7	1 Devices
+2	p7	Semiconductors
+2	p11	The Diode
+2	p12	The Bipolar Transistor
+2	p19	The Integrated Circuit
+2	p20	Integrated NPN Transistors
+2	p28	The Case of the Lateral PNP Transistor
+2	p29	CMOS Transistors
+2	p33	The Substrate PNP Transistor
+2	p33	Diodes
+2	p34	Zener Diodes
+2	p35	Resistors
+2	p38	Capacitors
+2	p39	Other Processes
+2	p40	CMOS vs. Bipolar
+1	p41	2 Simulation
+2	p42	What You Can Simulate
+2	p42	DC Analysis
+2	p43	AC Analysis
+2	p44	Transient Analysis
+2	p46	The Big Question of Variations
+2	p48	Models
+2	p48	The Diode Model
+2	p50	The Bipolar Transistor Model
+2	p53	The Model for the Lateral PNP Transistor
+2	p54	MOS Transistor Models
+2	p56	Resistor Models
+2	p57	Models for Capacitors
+2	p57	Pads and Pins
+2	p58	Just How Accurate is a Model?
+1	p59	3 Current Mirrors
+1	p67	4 The Royal Differential Pair
+1	p75	5 Current Sources
+2	p75	Bipolar
+2	p81	CMOS
+2	p81	The Ideal Current Source
+1	p83	6 Time Out: Analog Measures
+2	p83	dB
+2	p84	RMS
+2	p86	Noise
+2	p88	Fourier Analysis, Distortion
+2	p91	Frequency Compensation
+1	p97	7 Bandgap References
+2	p107	Low-Voltage Bandgap References
+2	p109	CMOS Bandgap References
+1	p111	8 Op Amps
+2	p111	Bipolar Op-Amps
+2	p119	CMOS Op-Amps
+2	p125	Auto-Zero Op-Amps
+1	p127	9 Comparators
+1	p133	10 Transconductance Amplifiers
+1	p141	11 Timers and Oscillators
+2	p154	Simulation of Oscillators
+2	p155	LC Oscillators
+2	p156	Crystal Oscillators
+1	p161	12 Phase-Locked Loops
+1	p169	13 Filters
+2	p169	Active Filters, Low-Pass
+2	p174	High-Pass Filters
+2	p174	Band-Pass Filters
+2	p176	Switched-Capacitor Filters
+1	p179	14 Power
+2	p179	Linear Regulators
+2	p182	Low Drop-Out Regulators
+2	p186	Switching Regulators
+2	p190	Linear Power Amplifiers
+2	p193	Switching Power Amplifiers
+1	p199	15 A to D and D to A
+2	p199	Digital to Analog Converters
+2	p205	Analog to Digital Converters
+2	p206	The Delta-Sigma Converter
+1	p209	16 Odds and Ends
+2	p209	Gilbert Cell
+2	p211	Multipliers
+2	p213	Peak Detectors
+2	p215	Rectifiers and Averaging Circuits
+2	p218	Thermometers
+2	p220	Zero-Crossing Detectors
+1	p223	17 Layout
+2	p223	Bipolar Transistors
+2	p227	Lateral PNP Transistors
+2	p228	Resistors
+2	p229	CMOS Transistors
+2	p231	Matching
+2	p232	Cross-Unders
+2	p233	Kelvin Connections
+2	p233	Metal Runs and Ground Connections
+2	p234	Back-Lapping and Gold-Plating
+2	p234	DRC and LVS

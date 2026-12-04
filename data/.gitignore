@@ -1,0 +1,5 @@
+kb.sqlite
+kb.sqlite-*
+kb.sqlite.*
+renders/
+*.tmp
