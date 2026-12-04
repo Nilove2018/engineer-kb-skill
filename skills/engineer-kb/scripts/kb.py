@@ -72,6 +72,16 @@ RENDER_DIR = WDATA / "renders"
 ERRATA_PATH = WDATA / "errata.tsv"
 
 
+def _own_file(p: Path) -> bool:
+    """True for files kb.py keeps in its own folders (never index them), but not for the library,
+    which for a plugin install lives inside the state folder."""
+    p = p.absolute()
+    lib = LIB.absolute()
+    if lib == p or lib in p.parents:
+        return False
+    return DATA in p.parents or WDATA in p.parents
+
+
 def toc_file(ref: str) -> Path:
     for d in TOC_DIRS:
         if (d / f"{ref}.tsv").exists():
@@ -583,7 +593,7 @@ def discover(reg: dict):
     courses = {}
     for sr in LIB.rglob("static_resources"):
         cd = sr.parent
-        if (cd / "resources").is_dir() and (cd / "data.json").is_file() and DATA not in cd.parents and WDATA not in cd.parents:
+        if (cd / "resources").is_dir() and (cd / "data.json").is_file() and not _own_file(cd):
             rel = cd.relative_to(LIB).as_posix()
             sid = by_path.get(rel)
             if not sid:
@@ -597,7 +607,7 @@ def discover(reg: dict):
         for n, title, kind, p in ocw_docs(cd):
             plans.append({"ref": f"{sid}.{n}", "source": sid, "path": str(p), "title": title, "kind": kind})
     for pdf in sorted(LIB.rglob("*.pdf")):
-        if DATA in pdf.parents or WDATA in pdf.parents or any(part.startswith(".") for part in pdf.relative_to(LIB).parts):
+        if _own_file(pdf) or any(part.startswith(".") for part in pdf.relative_to(LIB).parts):
             continue
         if any(cd in pdf.resolve().parents for cd in courses):
             continue
